@@ -66,7 +66,7 @@ export function PersonaSwitcher() {
         <div
           role="menu"
           aria-label="Select persona"
-          className="absolute right-0 z-40 mt-2 w-72 origin-top-right rounded-xl border border-stone-200 bg-white p-2 shadow-lg dark:border-zinc-800 dark:bg-zinc-900"
+          className="fixed inset-x-4 top-16 z-40 rounded-xl border border-stone-200 bg-white p-2 shadow-lg sm:absolute sm:inset-x-auto sm:top-auto sm:right-0 sm:mt-2 sm:w-72 sm:origin-top-right dark:border-zinc-800 dark:bg-zinc-900"
         >
           <div className="px-2.5 py-1.5 text-[11px] font-semibold tracking-wide text-zinc-500 uppercase dark:text-zinc-400">
             <span className="inline-flex items-center gap-1.5">

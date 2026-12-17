@@ -72,7 +72,7 @@ export function Header({ onOpenMobileMenu }: HeaderProps) {
             onClick={resetDemoData}
             aria-label="Reset demo data"
             title="Reset demo data"
-            className="inline-flex size-9 items-center justify-center rounded-lg border border-stone-200 bg-white text-zinc-700 transition-colors hover:bg-stone-100 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800"
+            className="hidden size-9 items-center justify-center rounded-lg border border-stone-200 bg-white text-zinc-700 transition-colors hover:bg-stone-100 sm:inline-flex dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800"
           >
             <RotateCcw className="size-4" aria-hidden="true" />
           </button>

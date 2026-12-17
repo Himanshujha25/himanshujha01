@@ -100,7 +100,7 @@ export function Modal({
         ref={panelRef}
         tabIndex={-1}
         className={cn(
-          'relative z-10 w-full rounded-xl border border-stone-200 bg-white p-6 shadow-xl outline-none dark:border-zinc-800 dark:bg-zinc-900',
+          'relative z-10 max-h-[90dvh] w-full overflow-y-auto rounded-xl border border-stone-200 bg-white p-5 shadow-xl outline-none sm:p-6 dark:border-zinc-800 dark:bg-zinc-900',
           maxWidthClass,
         )}
       >
