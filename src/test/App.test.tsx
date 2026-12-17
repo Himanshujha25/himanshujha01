@@ -1,0 +1,104 @@
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { App } from '../App';
+
+describe('Joineazy Assignment Dashboard', () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+  });
+
+  it('enforces strict admin data isolation between professors', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    // Sign in as Prof. Elena Vance (admin-1)
+    await user.click(screen.getByRole('button', { name: /Prof\. Elena Vance/i }));
+
+    // Wait for initial skeleton to finish
+    await waitFor(() => {
+      expect(screen.getByText('Distributed Consensus & Raft Lab')).toBeInTheDocument();
+    });
+
+    // Should NOT see Prof. Arjun Mehta's assignment
+    expect(screen.queryByText('API Rate Limiter Design Document')).not.toBeInTheDocument();
+  });
+
+  it('completes the two-step student submission flow and updates progress', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    // Sign in as Aarav Sharma (student-1: initially 3 of 5 submitted)
+    await user.click(screen.getByRole('button', { name: /Aarav Sharma/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText('3 of 5 submitted')).toBeInTheDocument();
+    });
+
+    // Step 1: Click "Yes, I have submitted" on the pending React Accessibility assignment
+    const cardHeading = screen.getByRole('heading', {
+      name: 'React Accessibility & Keyboard Audit',
+    });
+    const card = cardHeading.closest('article');
+    expect(card).not.toBeNull();
+
+    await user.click(within(card!).getByRole('button', { name: /Yes, I have submitted/i }));
+
+    // Step 2: AlertDialog opens, confirm button disabled until checkbox is checked
+    const dialog = screen.getByRole('alertdialog');
+    const confirmBtn = within(dialog).getByRole('button', { name: /Confirm Submission/i });
+    expect(confirmBtn).toBeDisabled();
+
+    await user.click(within(dialog).getByRole('checkbox'));
+    expect(confirmBtn).toBeEnabled();
+
+    await user.click(confirmBtn);
+
+    // Progress updates to 4 of 5 submitted
+    await waitFor(() => {
+      expect(screen.getByText('4 of 5 submitted')).toBeInTheDocument();
+    });
+  });
+
+  it('allows admin to create an assignment for selected students only', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    await user.click(screen.getByRole('button', { name: /Prof\. Elena Vance/i }));
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: /New Assignment/i })).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole('button', { name: /New Assignment/i }));
+
+    const dialog = screen.getByRole('dialog');
+    await user.type(within(dialog).getByLabelText(/Title/i), 'GraphQL Security Lab');
+    await user.type(
+      within(dialog).getByLabelText(/Description/i),
+      'Audit query depth limiting and upload your report.',
+    );
+    await user.type(
+      within(dialog).getByLabelText(/External Drive Link/i),
+      'https://drive.google.com/drive/folders/graphql-lab',
+    );
+
+    // Target selected students -> Priya Nair only
+    await user.click(within(dialog).getByLabelText(/Selected students/i));
+    await user.click(within(dialog).getByLabelText(/Priya Nair/i));
+    await user.click(within(dialog).getByRole('button', { name: /Publish Assignment/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText('GraphQL Security Lab')).toBeInTheDocument();
+    });
+
+    // Switch to Aarav Sharma (not selected) -> should NOT see GraphQL Security Lab
+    await user.click(screen.getByRole('button', { name: /Switch user persona/i }));
+    await user.click(screen.getByRole('menuitemradio', { name: /Aarav Sharma/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText('3 of 5 submitted')).toBeInTheDocument();
+    });
+    expect(screen.queryByText('GraphQL Security Lab')).not.toBeInTheDocument();
+  }, 15000);
+});
