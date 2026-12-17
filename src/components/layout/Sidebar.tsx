@@ -4,6 +4,7 @@ import {
   GraduationCap,
   Home,
   LayoutDashboard,
+  LogOut,
   RotateCcw,
   ShieldCheck,
   X,
@@ -147,6 +148,18 @@ export function Sidebar({ isMobileOpen, onCloseMobile }: SidebarProps) {
             </button>
           </div>
         </div>
+
+        <button
+          type="button"
+          onClick={() => {
+            logout();
+            onCloseMobile();
+          }}
+          className="flex w-full items-center justify-center gap-2 rounded-lg border border-stone-200 bg-white px-3 py-2 text-xs font-semibold text-zinc-700 transition-colors hover:border-red-200 hover:bg-red-50 hover:text-red-700 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:border-red-900/60 dark:hover:bg-red-950/40 dark:hover:text-red-400"
+        >
+          <LogOut className="size-3.5" aria-hidden="true" />
+          Log out
+        </button>
       </div>
     </div>
   );
