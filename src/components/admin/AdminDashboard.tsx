@@ -100,11 +100,8 @@ export function AdminDashboard() {
 
   return (
     <div className="space-y-6">
-      {/* Professor Overview Card */}
-      <section
-        aria-labelledby="admin-overview-heading"
-        className="rounded-xl border border-stone-200 bg-white p-6 shadow-2xs dark:border-zinc-800 dark:bg-zinc-900"
-      >
+      {/* Professor Overview KPIs */}
+      <section aria-labelledby="admin-overview-heading" className="space-y-4">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <p className="text-xs font-semibold tracking-wide text-indigo-600 uppercase dark:text-indigo-400">
@@ -128,31 +125,48 @@ export function AdminDashboard() {
           </button>
         </div>
 
-        <div className="mt-5 grid gap-4 border-t border-stone-100 pt-5 sm:grid-cols-3 dark:border-zinc-800">
-          <div>
-            <p className="text-xs text-zinc-500 dark:text-zinc-400">Published Assignments</p>
-            <p className="mt-1 font-mono text-2xl font-bold text-zinc-900 tabular-nums dark:text-zinc-100">
+        <div className="grid gap-4 sm:grid-cols-3">
+          <div className="rounded-xl border border-stone-200 bg-white p-5 shadow-2xs dark:border-zinc-800 dark:bg-zinc-900">
+            <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
+              Published Assignments
+            </p>
+            <p className="mt-2 font-mono text-2xl font-bold text-zinc-900 tabular-nums dark:text-zinc-100">
               {overviewStats.totalAssignments}
             </p>
+            <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
+              Only visible to you &amp; assigned students
+            </p>
           </div>
-          <div>
-            <p className="text-xs text-zinc-500 dark:text-zinc-400">Total Submissions Received</p>
-            <p className="mt-1 font-mono text-2xl font-bold text-zinc-900 tabular-nums dark:text-zinc-100">
+
+          <div className="rounded-xl border border-stone-200 bg-white p-5 shadow-2xs dark:border-zinc-800 dark:bg-zinc-900">
+            <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
+              Submissions Received
+            </p>
+            <p className="mt-2 font-mono text-2xl font-bold text-zinc-900 tabular-nums dark:text-zinc-100">
               {overviewStats.totalSubmitted}
               <span className="text-sm font-normal text-zinc-500 dark:text-zinc-400">
                 {' '}
                 / {overviewStats.totalExpected}
               </span>
             </p>
+            <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
+              Across all active cohorts
+            </p>
           </div>
-          <div>
+
+          <div className="rounded-xl border border-stone-200 bg-white p-5 shadow-2xs dark:border-zinc-800 dark:bg-zinc-900">
             <div className="flex items-center justify-between text-xs">
-              <span className="text-zinc-500 dark:text-zinc-400">Average Completion</span>
+              <span className="font-medium text-zinc-500 dark:text-zinc-400">
+                Average Completion
+              </span>
               <Badge variant="indigo">
                 <span className="font-mono tabular-nums">{overviewStats.avgCompletion}%</span>
               </Badge>
             </div>
-            <div className="mt-2.5">
+            <p className="mt-2 font-mono text-2xl font-bold text-zinc-900 tabular-nums dark:text-zinc-100">
+              {overviewStats.avgCompletion}%
+            </p>
+            <div className="mt-3">
               <ProgressBar
                 value={overviewStats.totalSubmitted}
                 max={overviewStats.totalExpected}

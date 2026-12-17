@@ -97,12 +97,9 @@ export function StudentDashboard() {
 
   return (
     <div className="space-y-6">
-      {/* Overview Progress Card */}
-      <section
-        aria-labelledby="student-progress-heading"
-        className="rounded-xl border border-stone-200 bg-white p-6 shadow-2xs dark:border-zinc-800 dark:bg-zinc-900"
-      >
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      {/* Overview KPI Grid */}
+      <section aria-labelledby="student-progress-heading" className="space-y-4">
+        <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <p className="text-xs font-semibold tracking-wide text-indigo-600 uppercase dark:text-indigo-400">
               Student Workspace · {activeUser.department}
@@ -114,37 +111,61 @@ export function StudentDashboard() {
               Welcome back, {activeUser.name.split(' ')[0]}
             </h1>
           </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <Badge variant="emerald">
-              <span className="font-mono tabular-nums">
-                {stats.submittedCount} of {stats.total} submitted
-              </span>
-            </Badge>
-            <Badge variant="neutral">
-              <span className="font-mono tabular-nums">{stats.pendingCount} pending</span>
-            </Badge>
-            {stats.overdueCount > 0 && (
-              <Badge variant="red">
-                <span className="font-mono tabular-nums">{stats.overdueCount} overdue</span>
-              </Badge>
-            )}
-          </div>
+          <p className="text-xs text-zinc-500 dark:text-zinc-400">
+            Upload your work to Google Drive, then click <span className="font-semibold text-zinc-700 dark:text-zinc-200">Yes, I have submitted</span>.
+          </p>
         </div>
 
-        <div className="mt-5">
-          <div className="mb-2 flex items-center justify-between text-xs text-zinc-600 dark:text-zinc-400">
-            <span>Overall course completion</span>
-            <span className="font-mono font-semibold text-zinc-900 tabular-nums dark:text-zinc-100">
-              {stats.total > 0 ? Math.round((stats.submittedCount / stats.total) * 100) : 0}%
-            </span>
+        <div className="grid gap-4 sm:grid-cols-3">
+          <div className="rounded-xl border border-stone-200 bg-white p-5 shadow-2xs sm:col-span-2 dark:border-zinc-800 dark:bg-zinc-900">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
+                Coursework Completion
+              </span>
+              <Badge variant="emerald">
+                <span className="font-mono tabular-nums">
+                  {stats.submittedCount} of {stats.total} submitted
+                </span>
+              </Badge>
+            </div>
+            <div className="mt-2 flex items-baseline justify-between">
+              <p className="font-mono text-2xl font-bold text-zinc-900 tabular-nums dark:text-zinc-100">
+                {stats.total > 0 ? Math.round((stats.submittedCount / stats.total) * 100) : 0}%
+              </p>
+              <span className="font-mono text-xs text-zinc-500 tabular-nums dark:text-zinc-400">
+                {stats.pendingCount} remaining
+              </span>
+            </div>
+            <div className="mt-3">
+              <ProgressBar
+                value={stats.submittedCount}
+                max={stats.total}
+                label="Overall assignment completion"
+                tone="emerald"
+              />
+            </div>
           </div>
-          <ProgressBar
-            value={stats.submittedCount}
-            max={stats.total}
-            label="Overall assignment completion"
-            tone="emerald"
-          />
+
+          <div className="rounded-xl border border-stone-200 bg-white p-5 shadow-2xs dark:border-zinc-800 dark:bg-zinc-900">
+            <span className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
+              Attention Needed
+            </span>
+            <p
+              className={cn(
+                'mt-2 font-mono text-2xl font-bold tabular-nums',
+                stats.overdueCount > 0
+                  ? 'text-red-600 dark:text-red-400'
+                  : 'text-emerald-600 dark:text-emerald-400',
+              )}
+            >
+              {stats.overdueCount > 0 ? `${stats.overdueCount} Overdue` : 'On Track'}
+            </p>
+            <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
+              {stats.overdueCount > 0
+                ? 'Submit overdue tasks as soon as possible.'
+                : 'No overdue assignments right now.'}
+            </p>
+          </div>
         </div>
       </section>
 

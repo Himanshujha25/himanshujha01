@@ -12,7 +12,8 @@ describe('Joineazy Assignment Dashboard', () => {
     const user = userEvent.setup();
     render(<App />);
 
-    // Sign in as Prof. Elena Vance (admin-1)
+    // Switch to Professor tab and sign in as Prof. Elena Vance (admin-1)
+    await user.click(screen.getByRole('tab', { name: /Professor/i }));
     await user.click(screen.getByRole('button', { name: /Prof\. Elena Vance/i }));
 
     // Wait for initial skeleton to finish
@@ -22,6 +23,18 @@ describe('Joineazy Assignment Dashboard', () => {
 
     // Should NOT see Prof. Arjun Mehta's assignment
     expect(screen.queryByText('API Rate Limiter Design Document')).not.toBeInTheDocument();
+  });
+
+  it('allows signing in via the university email form', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    await user.type(screen.getByLabelText(/University Email/i), 'aarav.sharma@joineazy.edu');
+    await user.click(screen.getByRole('button', { name: /^Sign In$/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText('3 of 5 submitted')).toBeInTheDocument();
+    });
   });
 
   it('completes the two-step student submission flow and updates progress', async () => {
@@ -64,6 +77,7 @@ describe('Joineazy Assignment Dashboard', () => {
     const user = userEvent.setup();
     render(<App />);
 
+    await user.click(screen.getByRole('tab', { name: /Professor/i }));
     await user.click(screen.getByRole('button', { name: /Prof\. Elena Vance/i }));
 
     await waitFor(() => {
