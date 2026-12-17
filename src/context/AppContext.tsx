@@ -45,7 +45,11 @@ interface AppContextValue {
     payload?: { submissionUrl?: string; note?: string },
   ) => void;
   withdrawSubmission: (assignmentId: string) => void;
-  updateSubmissionReview: (submissionId: string, reviewStatus: ReviewStatus) => void;
+  updateSubmissionReview: (
+    submissionId: string,
+    reviewStatus: ReviewStatus,
+    professorFeedback?: string,
+  ) => void;
   createAssignment: (values: AssignmentFormValues) => void;
   updateAssignment: (assignmentId: string, values: AssignmentFormValues) => void;
   deleteAssignment: (assignmentId: string) => void;
@@ -205,7 +209,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   );
 
   const updateSubmissionReview = useCallback(
-    (submissionId: string, reviewStatus: ReviewStatus) => {
+    (submissionId: string, reviewStatus: ReviewStatus, professorFeedback?: string) => {
       if (!activeUser || activeUser.role !== 'admin') {
         setError('Only professors can update review status.');
         return;
@@ -220,13 +224,22 @@ export function AppProvider({ children }: { children: ReactNode }) {
         return;
       }
 
+      const cleanFeedback = professorFeedback?.trim();
+
       setPersisted((prev) => ({
         ...prev,
         submissions: prev.submissions.map((s) =>
-          s.id === submissionId ? { ...s, reviewStatus } : s,
+          s.id === submissionId
+            ? {
+                ...s,
+                reviewStatus,
+                professorFeedback:
+                  professorFeedback !== undefined ? cleanFeedback || undefined : s.professorFeedback,
+              }
+            : s,
         ),
       }));
-      pushToast('Review status updated', `Marked as ${reviewStatus.replace('_', ' ')}.`, 'success');
+      pushToast('Review updated', `Marked as ${reviewStatus.replace('_', ' ')}.`, 'success');
     },
     [activeUser, persisted.assignments, persisted.submissions, pushToast],
   );

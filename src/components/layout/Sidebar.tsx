@@ -8,9 +8,11 @@ import {
   ShieldCheck,
   X,
 } from 'lucide-react';
+import { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { cn } from '../../utils/cn';
 import { Badge } from '../common/Badge';
+import { ResetConfirmModal } from '../common/ResetConfirmModal';
 
 interface SidebarProps {
   isMobileOpen: boolean;
@@ -19,6 +21,7 @@ interface SidebarProps {
 
 export function Sidebar({ isMobileOpen, onCloseMobile }: SidebarProps) {
   const { activeUser, assignments, submissions, logout, resetDemoData } = useApp();
+  const [isResetOpen, setIsResetOpen] = useState(false);
 
   if (!activeUser) return null;
 
@@ -124,10 +127,7 @@ export function Sidebar({ isMobileOpen, onCloseMobile }: SidebarProps) {
             </Badge>
             <button
               type="button"
-              onClick={() => {
-                resetDemoData();
-                onCloseMobile();
-              }}
+              onClick={() => setIsResetOpen(true)}
               className="inline-flex items-center gap-1 text-[11px] font-medium text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
             >
               <RotateCcw className="size-3" aria-hidden="true" />
@@ -178,6 +178,15 @@ export function Sidebar({ isMobileOpen, onCloseMobile }: SidebarProps) {
           </aside>
         </div>
       )}
+
+      <ResetConfirmModal
+        isOpen={isResetOpen}
+        onClose={() => setIsResetOpen(false)}
+        onConfirm={() => {
+          resetDemoData();
+          onCloseMobile();
+        }}
+      />
     </>
   );
 }

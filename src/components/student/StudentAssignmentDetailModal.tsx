@@ -103,6 +103,15 @@ export function StudentAssignmentDetailModal({
               </p>
             )}
 
+            {submission.professorFeedback && (
+              <div className="mt-3 rounded-md border border-stone-200 bg-white p-2.5 text-xs text-zinc-700 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300">
+                <span className="font-semibold text-zinc-900 dark:text-zinc-100">
+                  Professor Feedback:{' '}
+                </span>
+                {submission.professorFeedback}
+              </div>
+            )}
+
             <div className="mt-4 border-t border-emerald-200/70 pt-3 dark:border-emerald-900/50">
               {!confirmWithdraw ? (
                 <button

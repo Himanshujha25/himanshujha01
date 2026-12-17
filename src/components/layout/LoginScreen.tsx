@@ -36,7 +36,7 @@ const HIGHLIGHTS = [
 ];
 
 export function LoginScreen() {
-  const { admins, students, switchUser } = useApp();
+  const { users, admins, students, switchUser } = useApp();
   const [selectedRole, setSelectedRole] = useState<Role>('student');
   const [email, setEmail] = useState('');
   const [loginError, setLoginError] = useState<string | null>(null);
@@ -51,10 +51,10 @@ export function LoginScreen() {
       return;
     }
 
-    const match = visiblePersonas.find((u) => u.email.toLowerCase() === normalized);
+    const match = users.find((u) => u.email.toLowerCase() === normalized);
     if (!match) {
       setLoginError(
-        `No ${selectedRole === 'admin' ? 'professor' : 'student'} account found for "${email.trim()}". Try one of the demo accounts below.`,
+        `No Joineazy account found for "${email.trim()}". Try one of the quick demo accounts below.`,
       );
       return;
     }

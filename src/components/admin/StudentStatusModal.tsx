@@ -11,7 +11,7 @@ interface StudentStatusModalProps {
   assignment: Assignment | null;
   students: User[];
   submissions: SubmissionRecord[];
-  onUpdateReview: (submissionId: string, status: ReviewStatus) => void;
+  onUpdateReview: (submissionId: string, status: ReviewStatus, feedback?: string) => void;
   onClose: () => void;
 }
 
@@ -25,6 +25,7 @@ export function StudentStatusModal({
   onClose,
 }: StudentStatusModalProps) {
   const [filter, setFilter] = useState<RosterFilter>('all');
+  const [feedbackDrafts, setFeedbackDrafts] = useState<Record<string, string>>({});
 
   const rows = useMemo(() => {
     if (!assignment) return [];
@@ -55,7 +56,16 @@ export function StudentStatusModal({
 
   const handleExportCsv = () => {
     const escapeCsv = (val: string) => `"${val.replace(/"/g, '""')}"`;
-    const header = ['Student Name', 'Email', 'Status', 'Submitted At', 'Review Status', 'Drive Link', 'Note'];
+    const header = [
+      'Student Name',
+      'Email',
+      'Status',
+      'Submitted At',
+      'Review Status',
+      'Drive Link',
+      'Student Note',
+      'Professor Feedback',
+    ];
     const dataRows = rows.map(({ student, submission }) => [
       student.name,
       student.email,
@@ -64,6 +74,7 @@ export function StudentStatusModal({
       submission?.reviewStatus ?? '',
       submission?.submissionUrl ?? '',
       submission?.note ?? '',
+      submission?.professorFeedback ?? '',
     ]);
 
     const csv = [header, ...dataRows].map((r) => r.map(escapeCsv).join(',')).join('\n');
@@ -192,26 +203,57 @@ export function StudentStatusModal({
                 </div>
 
                 {submission && (
-                  <div className="ml-11 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-zinc-500 dark:text-zinc-400">
-                    <span className="font-mono tabular-nums">
-                      {formatTimestamp(submission.submittedAt)}
-                    </span>
-                    {submission.submissionUrl && (
-                      <a
-                        href={submission.submissionUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 font-medium text-indigo-600 hover:underline dark:text-indigo-400"
-                      >
-                        <ExternalLink className="size-3" aria-hidden="true" />
-                        Student Drive File
-                      </a>
-                    )}
-                    {submission.note && (
-                      <span className="italic text-zinc-600 dark:text-zinc-300">
-                        “{submission.note}”
+                  <div className="ml-11 space-y-2 text-xs text-zinc-500 dark:text-zinc-400">
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                      <span className="font-mono tabular-nums">
+                        {formatTimestamp(submission.submittedAt)}
                       </span>
-                    )}
+                      {submission.submissionUrl && (
+                        <a
+                          href={submission.submissionUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 font-medium text-indigo-600 hover:underline dark:text-indigo-400"
+                        >
+                          <ExternalLink className="size-3" aria-hidden="true" />
+                          Student Drive File
+                        </a>
+                      )}
+                      {submission.note && (
+                        <span className="italic text-zinc-600 dark:text-zinc-300">
+                          “{submission.note}”
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="text"
+                        aria-label={`Feedback for ${student.name}`}
+                        value={feedbackDrafts[submission.id] ?? submission.professorFeedback ?? ''}
+                        onChange={(e) =>
+                          setFeedbackDrafts((prev) => ({
+                            ...prev,
+                            [submission.id]: e.target.value,
+                          }))
+                        }
+                        placeholder="Add optional feedback for student..."
+                        className="min-w-0 flex-1 rounded-md border border-stone-200 bg-white px-2.5 py-1 text-xs text-zinc-800 placeholder:text-zinc-400 focus:border-indigo-500 focus:outline-none dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-200"
+                      />
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onUpdateReview(
+                            submission.id,
+                            submission.reviewStatus ?? 'pending_review',
+                            feedbackDrafts[submission.id] ?? submission.professorFeedback ?? '',
+                          )
+                        }
+                        className="shrink-0 rounded-md border border-stone-200 bg-stone-50 px-2.5 py-1 text-xs font-medium text-zinc-700 hover:bg-stone-100 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700"
+                      >
+                        Save Note
+                      </button>
+                    </div>
                   </div>
                 )}
               </li>

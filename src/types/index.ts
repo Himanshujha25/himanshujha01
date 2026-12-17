@@ -34,6 +34,7 @@ export interface SubmissionRecord {
   submissionUrl?: string;
   note?: string;
   reviewStatus?: ReviewStatus;
+  professorFeedback?: string;
 }
 
 export interface PersistedState {

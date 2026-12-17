@@ -152,6 +152,7 @@ export function createSeedSubmissions(): SubmissionRecord[] {
       submissionUrl: 'https://drive.google.com/file/d/aarav-raft-lab/view',
       note: 'Implemented leader election and heartbeats with unit tests.',
       reviewStatus: 'reviewed',
+      professorFeedback: 'Clean state machine and thorough election timeout tests.',
     },
     {
       id: 'sub-2',
