@@ -19,6 +19,7 @@ export function AdminDashboard() {
     createAssignment,
     updateAssignment,
     deleteAssignment,
+    updateSubmissionReview,
   } = useApp();
 
   const [searchQuery, setSearchQuery] = useState('');
@@ -280,6 +281,7 @@ export function AdminDashboard() {
         assignment={rosterAssignment}
         students={students}
         submissions={submissions}
+        onUpdateReview={updateSubmissionReview}
         onClose={() => setRosterAssignment(null)}
       />
     </div>

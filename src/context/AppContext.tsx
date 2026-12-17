@@ -11,6 +11,7 @@ import { ALL_STUDENT_IDS, SEED_USERS } from '../data/seed';
 import type {
   Assignment,
   PersistedState,
+  ReviewStatus,
   SubmissionRecord,
   ThemeMode,
   ToastMessage,
@@ -39,7 +40,12 @@ interface AppContextValue {
   switchUser: (userId: string) => void;
   logout: () => void;
   toggleTheme: () => void;
-  submitAssignment: (assignmentId: string) => void;
+  submitAssignment: (
+    assignmentId: string,
+    payload?: { submissionUrl?: string; note?: string },
+  ) => void;
+  withdrawSubmission: (assignmentId: string) => void;
+  updateSubmissionReview: (submissionId: string, reviewStatus: ReviewStatus) => void;
   createAssignment: (values: AssignmentFormValues) => void;
   updateAssignment: (assignmentId: string, values: AssignmentFormValues) => void;
   deleteAssignment: (assignmentId: string) => void;
@@ -138,7 +144,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const submitAssignment = useCallback(
-    (assignmentId: string) => {
+    (assignmentId: string, payload?: { submissionUrl?: string; note?: string }) => {
       if (!activeUser || activeUser.role !== 'student') {
         setError('Only students can submit assignments.');
         return;
@@ -155,11 +161,17 @@ export function AppProvider({ children }: { children: ReactNode }) {
       );
       if (alreadySubmitted) return;
 
+      const cleanUrl = payload?.submissionUrl?.trim();
+      const cleanNote = payload?.note?.trim();
+
       const newSubmission: SubmissionRecord = {
         id: generateId('sub'),
         assignmentId,
         studentId: activeUser.id,
         submittedAt: new Date().toISOString(),
+        submissionUrl: cleanUrl || undefined,
+        note: cleanNote || undefined,
+        reviewStatus: 'pending_review',
       };
 
       setPersisted((prev) => ({
@@ -167,6 +179,54 @@ export function AppProvider({ children }: { children: ReactNode }) {
         submissions: [...prev.submissions, newSubmission],
       }));
       pushToast('Submission confirmed', `"${assignment.title}" marked as submitted.`, 'success');
+    },
+    [activeUser, persisted.assignments, persisted.submissions, pushToast],
+  );
+
+  const withdrawSubmission = useCallback(
+    (assignmentId: string) => {
+      if (!activeUser || activeUser.role !== 'student') {
+        setError('Only students can withdraw submissions.');
+        return;
+      }
+
+      const existing = persisted.submissions.find(
+        (s) => s.assignmentId === assignmentId && s.studentId === activeUser.id,
+      );
+      if (!existing) return;
+
+      setPersisted((prev) => ({
+        ...prev,
+        submissions: prev.submissions.filter((s) => s.id !== existing.id),
+      }));
+      pushToast('Submission withdrawn', 'You can now update and resubmit your work.', 'info');
+    },
+    [activeUser, persisted.submissions, pushToast],
+  );
+
+  const updateSubmissionReview = useCallback(
+    (submissionId: string, reviewStatus: ReviewStatus) => {
+      if (!activeUser || activeUser.role !== 'admin') {
+        setError('Only professors can update review status.');
+        return;
+      }
+
+      const targetSub = persisted.submissions.find((s) => s.id === submissionId);
+      if (!targetSub) return;
+
+      const parentAssignment = persisted.assignments.find((a) => a.id === targetSub.assignmentId);
+      if (!parentAssignment || parentAssignment.createdBy !== activeUser.id) {
+        setError('You can only review submissions for assignments you created.');
+        return;
+      }
+
+      setPersisted((prev) => ({
+        ...prev,
+        submissions: prev.submissions.map((s) =>
+          s.id === submissionId ? { ...s, reviewStatus } : s,
+        ),
+      }));
+      pushToast('Review status updated', `Marked as ${reviewStatus.replace('_', ' ')}.`, 'success');
     },
     [activeUser, persisted.assignments, persisted.submissions, pushToast],
   );
@@ -287,6 +347,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     logout,
     toggleTheme,
     submitAssignment,
+    withdrawSubmission,
+    updateSubmissionReview,
     createAssignment,
     updateAssignment,
     deleteAssignment,

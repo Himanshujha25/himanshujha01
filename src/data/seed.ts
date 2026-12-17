@@ -144,13 +144,43 @@ export function createSeedSubmissions(): SubmissionRecord[] {
   const hoursAgo = (h: number) => new Date(Date.now() - h * 60 * 60 * 1000).toISOString();
 
   return [
-    { id: 'sub-1', assignmentId: 'assign-1', studentId: 'student-1', submittedAt: hoursAgo(14) },
-    { id: 'sub-2', assignmentId: 'assign-1', studentId: 'student-2', submittedAt: hoursAgo(9) },
-    { id: 'sub-3', assignmentId: 'assign-1', studentId: 'student-4', submittedAt: hoursAgo(4) },
-    { id: 'sub-4', assignmentId: 'assign-2', studentId: 'student-2', submittedAt: hoursAgo(20) },
-    { id: 'sub-5', assignmentId: 'assign-3', studentId: 'student-1', submittedAt: hoursAgo(60) },
-    { id: 'sub-6', assignmentId: 'assign-3', studentId: 'student-3', submittedAt: hoursAgo(52) },
-    { id: 'sub-7', assignmentId: 'assign-4', studentId: 'student-1', submittedAt: hoursAgo(6) },
-    { id: 'sub-8', assignmentId: 'assign-5', studentId: 'student-5', submittedAt: hoursAgo(30) },
+    {
+      id: 'sub-1',
+      assignmentId: 'assign-1',
+      studentId: 'student-1',
+      submittedAt: hoursAgo(14),
+      submissionUrl: 'https://drive.google.com/file/d/aarav-raft-lab/view',
+      note: 'Implemented leader election and heartbeats with unit tests.',
+      reviewStatus: 'reviewed',
+    },
+    {
+      id: 'sub-2',
+      assignmentId: 'assign-1',
+      studentId: 'student-2',
+      submittedAt: hoursAgo(9),
+      submissionUrl: 'https://drive.google.com/file/d/priya-raft-lab/view',
+      reviewStatus: 'pending_review',
+    },
+    { id: 'sub-3', assignmentId: 'assign-1', studentId: 'student-4', submittedAt: hoursAgo(4), reviewStatus: 'pending_review' },
+    { id: 'sub-4', assignmentId: 'assign-2', studentId: 'student-2', submittedAt: hoursAgo(20), reviewStatus: 'reviewed' },
+    {
+      id: 'sub-5',
+      assignmentId: 'assign-3',
+      studentId: 'student-1',
+      submittedAt: hoursAgo(60),
+      submissionUrl: 'https://drive.google.com/file/d/aarav-db-benchmark/view',
+      note: 'GIN vs B-Tree comparison PDF attached.',
+      reviewStatus: 'reviewed',
+    },
+    { id: 'sub-6', assignmentId: 'assign-3', studentId: 'student-3', submittedAt: hoursAgo(52), reviewStatus: 'needs_revision' },
+    {
+      id: 'sub-7',
+      assignmentId: 'assign-4',
+      studentId: 'student-1',
+      submittedAt: hoursAgo(6),
+      note: 'Included sequence diagram for sliding window.',
+      reviewStatus: 'pending_review',
+    },
+    { id: 'sub-8', assignmentId: 'assign-5', studentId: 'student-5', submittedAt: hoursAgo(30), reviewStatus: 'pending_review' },
   ];
 }

@@ -8,6 +8,7 @@ import { Badge } from '../common/Badge';
 import { EmptyState } from '../common/EmptyState';
 import { ProgressBar } from '../common/ProgressBar';
 import { StudentAssignmentCard } from './StudentAssignmentCard';
+import { StudentAssignmentDetailModal } from './StudentAssignmentDetailModal';
 import { SubmitConfirmModal } from './SubmitConfirmModal';
 
 const FILTER_TABS: { value: StudentFilterStatus; label: string }[] = [
@@ -18,11 +19,12 @@ const FILTER_TABS: { value: StudentFilterStatus; label: string }[] = [
 ];
 
 export function StudentDashboard() {
-  const { activeUser, users, assignments, submissions, submitAssignment } = useApp();
+  const { activeUser, users, assignments, submissions, submitAssignment, withdrawSubmission } = useApp();
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<StudentFilterStatus>('all');
   const [sortBy, setSortBy] = useState<SortOption>('due-asc');
   const [pendingSubmitAssignment, setPendingSubmitAssignment] = useState<Assignment | null>(null);
+  const [detailAssignment, setDetailAssignment] = useState<Assignment | null>(null);
 
   const professorMap = useMemo(() => {
     const map = new Map<string, string>();
@@ -255,6 +257,7 @@ export function StudentDashboard() {
                   professorName={professorMap.get(assignment.createdBy) ?? 'Professor'}
                   submission={mySubmissionMap.get(assignment.id)}
                   onRequestSubmit={setPendingSubmitAssignment}
+                  onOpenDetails={setDetailAssignment}
                 />
               </div>
             </li>
@@ -267,6 +270,20 @@ export function StudentDashboard() {
         assignment={pendingSubmitAssignment}
         onClose={() => setPendingSubmitAssignment(null)}
         onConfirm={submitAssignment}
+      />
+
+      <StudentAssignmentDetailModal
+        key={detailAssignment ? `detail-${detailAssignment.id}` : 'detail-closed'}
+        assignment={detailAssignment}
+        professorName={
+          detailAssignment
+            ? (professorMap.get(detailAssignment.createdBy) ?? 'Professor')
+            : 'Professor'
+        }
+        submission={detailAssignment ? mySubmissionMap.get(detailAssignment.id) : undefined}
+        onClose={() => setDetailAssignment(null)}
+        onRequestSubmit={setPendingSubmitAssignment}
+        onWithdraw={withdrawSubmission}
       />
     </div>
   );

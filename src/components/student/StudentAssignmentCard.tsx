@@ -1,4 +1,4 @@
-import { Calendar, CheckCircle2, Clock, ExternalLink, UserCheck } from 'lucide-react';
+import { Calendar, CheckCircle2, Clock, ExternalLink, FileText, UserCheck } from 'lucide-react';
 import type { Assignment, SubmissionRecord } from '../../types';
 import { cn } from '../../utils/cn';
 import { formatDueDate, formatTimestamp, getDueUrgency, getRelativeDueLabel } from '../../utils/date';
@@ -9,6 +9,7 @@ interface StudentAssignmentCardProps {
   professorName: string;
   submission?: SubmissionRecord;
   onRequestSubmit: (assignment: Assignment) => void;
+  onOpenDetails: (assignment: Assignment) => void;
 }
 
 export function StudentAssignmentCard({
@@ -16,6 +17,7 @@ export function StudentAssignmentCard({
   professorName,
   submission,
   onRequestSubmit,
+  onOpenDetails,
 }: StudentAssignmentCardProps) {
   const isSubmitted = Boolean(submission);
   const urgency = isSubmitted ? 'upcoming' : getDueUrgency(assignment.dueDate);
@@ -51,6 +53,13 @@ export function StudentAssignmentCard({
               </Badge>
             ) : (
               <Badge variant="neutral">Pending</Badge>
+            )}
+
+            {submission?.reviewStatus === 'reviewed' && (
+              <Badge variant="indigo">Reviewed</Badge>
+            )}
+            {submission?.reviewStatus === 'needs_revision' && (
+              <Badge variant="amber">Needs Revision</Badge>
             )}
 
             <span className="text-xs text-zinc-500 dark:text-zinc-400">
@@ -95,23 +104,28 @@ export function StudentAssignmentCard({
         </div>
       </div>
 
-      <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-stone-100 pt-4 dark:border-zinc-800">
-        <a
-          href={assignment.driveLink}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex items-center gap-1.5 rounded-lg border border-stone-200 bg-stone-50 px-3 py-1.5 text-xs font-medium text-zinc-700 transition-colors hover:bg-stone-100 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700"
-        >
-          <ExternalLink className="size-3.5" aria-hidden="true" />
-          Open Drive Folder
-        </a>
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-2.5 border-t border-stone-100 pt-4 dark:border-zinc-800">
+        <div className="flex flex-wrap items-center gap-2">
+          <a
+            href={assignment.driveLink}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-stone-200 bg-stone-50 px-3 py-1.5 text-xs font-medium text-zinc-700 transition-colors hover:bg-stone-100 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700"
+          >
+            <ExternalLink className="size-3.5" aria-hidden="true" />
+            Open Drive Folder
+          </a>
+          <button
+            type="button"
+            onClick={() => onOpenDetails(assignment)}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-stone-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 transition-colors hover:bg-stone-100 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800"
+          >
+            <FileText className="size-3.5" aria-hidden="true" />
+            {isSubmitted ? 'View Receipt' : 'Details'}
+          </button>
+        </div>
 
-        {isSubmitted ? (
-          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700 dark:text-emerald-400">
-            <CheckCircle2 className="size-4" aria-hidden="true" />
-            Recorded
-          </span>
-        ) : (
+        {!isSubmitted && (
           <button
             type="button"
             onClick={() => onRequestSubmit(assignment)}

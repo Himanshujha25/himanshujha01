@@ -24,11 +24,16 @@ export interface Assignment {
   updatedAt: string;
 }
 
+export type ReviewStatus = 'pending_review' | 'reviewed' | 'needs_revision';
+
 export interface SubmissionRecord {
   id: string;
   assignmentId: string;
   studentId: string;
   submittedAt: string; // ISO timestamp
+  submissionUrl?: string;
+  note?: string;
+  reviewStatus?: ReviewStatus;
 }
 
 export interface PersistedState {
