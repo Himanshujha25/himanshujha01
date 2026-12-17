@@ -11,6 +11,8 @@ import { StudentAssignmentCard } from './StudentAssignmentCard';
 import { StudentAssignmentDetailModal } from './StudentAssignmentDetailModal';
 import { SubmitConfirmModal } from './SubmitConfirmModal';
 
+type DueDateFilter = 'all' | 'soon' | 'week' | 'past';
+
 const FILTER_TABS: { value: StudentFilterStatus; label: string }[] = [
   { value: 'all', label: 'All' },
   { value: 'pending', label: 'Pending' },
@@ -19,9 +21,11 @@ const FILTER_TABS: { value: StudentFilterStatus; label: string }[] = [
 ];
 
 export function StudentDashboard() {
-  const { activeUser, users, assignments, submissions, submitAssignment, withdrawSubmission } = useApp();
+  const { activeUser, users, assignments, submissions, submitAssignment, withdrawSubmission } =
+    useApp();
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<StudentFilterStatus>('all');
+  const [dueDateFilter, setDueDateFilter] = useState<DueDateFilter>('all');
   const [sortBy, setSortBy] = useState<SortOption>('due-asc');
   const [pendingSubmitAssignment, setPendingSubmitAssignment] = useState<Assignment | null>(null);
   const [detailAssignment, setDetailAssignment] = useState<Assignment | null>(null);
@@ -32,7 +36,6 @@ export function StudentDashboard() {
     return map;
   }, [users]);
 
-  // Strict student isolation: only assignments assigned to this student
   const myAssignments = useMemo(() => {
     if (!activeUser) return [];
     return assignments.filter((a) => a.assignedStudentIds.includes(activeUser.id));
@@ -64,14 +67,25 @@ export function StudentDashboard() {
 
   const filteredAssignments = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
+    const now = Date.now();
+    const sevenDaysMs = 7 * 24 * 60 * 60 * 1000;
 
     const filtered = myAssignments.filter((a) => {
       const isSubmitted = mySubmissionMap.has(a.id);
-      const isOverdue = !isSubmitted && getDueUrgency(a.dueDate) === 'overdue';
+      const urgency = getDueUrgency(a.dueDate);
+      const isOverdue = !isSubmitted && urgency === 'overdue';
 
       if (statusFilter === 'submitted' && !isSubmitted) return false;
       if (statusFilter === 'pending' && isSubmitted) return false;
       if (statusFilter === 'overdue' && !isOverdue) return false;
+
+      if (dueDateFilter !== 'all') {
+        const dueMs = new Date(a.dueDate).getTime();
+        const diff = dueMs - now;
+        if (dueDateFilter === 'past' && diff >= 0) return false;
+        if (dueDateFilter === 'soon' && (diff < 0 || diff > 48 * 60 * 60 * 1000)) return false;
+        if (dueDateFilter === 'week' && (diff < 0 || diff > sevenDaysMs)) return false;
+      }
 
       if (query) {
         const profName = (professorMap.get(a.createdBy) ?? '').toLowerCase();
@@ -91,38 +105,44 @@ export function StudentDashboard() {
       const timeB = new Date(b.dueDate).getTime();
       return sortBy === 'due-desc' ? timeB - timeA : timeA - timeB;
     });
-  }, [myAssignments, mySubmissionMap, statusFilter, searchQuery, sortBy, professorMap]);
+  }, [
+    myAssignments,
+    mySubmissionMap,
+    statusFilter,
+    dueDateFilter,
+    searchQuery,
+    sortBy,
+    professorMap,
+  ]);
 
   if (!activeUser) return null;
 
-  const hasActiveFilters = searchQuery.trim() !== '' || statusFilter !== 'all';
+  const hasActiveFilters =
+    searchQuery.trim() !== '' || statusFilter !== 'all' || dueDateFilter !== 'all';
+  const completionPct =
+    stats.total > 0 ? Math.round((stats.submittedCount / stats.total) * 100) : 0;
 
   return (
     <div className="space-y-6">
-      {/* Overview KPI Grid */}
+      {/* Header + Unified Summary Strip */}
       <section aria-labelledby="student-progress-heading" className="space-y-4">
-        <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <p className="text-xs font-semibold tracking-wide text-indigo-600 uppercase dark:text-indigo-400">
-              Student Workspace · {activeUser.department}
-            </p>
-            <h1
-              id="student-progress-heading"
-              className="mt-1 text-2xl font-bold text-balance text-zinc-900 dark:text-zinc-100"
-            >
-              Welcome back, {activeUser.name.split(' ')[0]}
-            </h1>
-          </div>
+        <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between">
+          <h1
+            id="student-progress-heading"
+            className="text-2xl font-bold tracking-tight text-balance text-zinc-900 dark:text-zinc-100"
+          >
+            Welcome back, {activeUser.name.split(' ')[0]}
+          </h1>
           <p className="text-xs text-zinc-500 dark:text-zinc-400">
-            Upload your work to Google Drive, then click <span className="font-semibold text-zinc-700 dark:text-zinc-200">Yes, I have submitted</span>.
+            {activeUser.department} · Upload to Drive first, then confirm submission.
           </p>
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-3">
-          <div className="rounded-xl border border-stone-200 bg-white p-5 shadow-2xs sm:col-span-2 dark:border-zinc-800 dark:bg-zinc-900">
+        <div className="grid divide-y divide-stone-200 overflow-hidden rounded-xl border border-stone-200 bg-white shadow-2xs sm:grid-cols-3 sm:divide-x sm:divide-y-0 dark:divide-zinc-800 dark:border-zinc-800 dark:bg-zinc-900">
+          <div className="p-5 sm:col-span-2">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
-                Coursework Completion
+                Coursework Progress
               </span>
               <Badge variant="emerald">
                 <span className="font-mono tabular-nums">
@@ -132,10 +152,10 @@ export function StudentDashboard() {
             </div>
             <div className="mt-2 flex items-baseline justify-between">
               <p className="font-mono text-2xl font-bold text-zinc-900 tabular-nums dark:text-zinc-100">
-                {stats.total > 0 ? Math.round((stats.submittedCount / stats.total) * 100) : 0}%
+                {completionPct}%
               </p>
               <span className="font-mono text-xs text-zinc-500 tabular-nums dark:text-zinc-400">
-                {stats.pendingCount} remaining
+                {stats.pendingCount} pending
               </span>
             </div>
             <div className="mt-3">
@@ -148,9 +168,9 @@ export function StudentDashboard() {
             </div>
           </div>
 
-          <div className="rounded-xl border border-stone-200 bg-white p-5 shadow-2xs dark:border-zinc-800 dark:bg-zinc-900">
+          <div className="flex flex-col justify-center p-5">
             <span className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
-              Attention Needed
+              Deadline Status
             </span>
             <p
               className={cn(
@@ -162,18 +182,25 @@ export function StudentDashboard() {
             >
               {stats.overdueCount > 0 ? `${stats.overdueCount} Overdue` : 'On Track'}
             </p>
-            <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
+            <p className="mt-1 text-xs text-pretty text-zinc-500 dark:text-zinc-400">
               {stats.overdueCount > 0
-                ? 'Submit overdue tasks as soon as possible.'
-                : 'No overdue assignments right now.'}
+                ? 'Requires immediate submission.'
+                : 'All pending tasks are within deadline.'}
             </p>
           </div>
         </div>
       </section>
 
-      {/* Search, Filter & Sort Toolbar */}
-      <section aria-label="Filter and sort assignments" className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="Assignment status filter">
+      {/* Search, Status, Due Date & Sort Toolbar */}
+      <section
+        aria-label="Filter and sort assignments"
+        className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between"
+      >
+        <div
+          className="flex flex-wrap items-center gap-1.5"
+          role="tablist"
+          aria-label="Assignment status filter"
+        >
           {FILTER_TABS.map((tab) => {
             const active = statusFilter === tab.value;
             return (
@@ -187,7 +214,7 @@ export function StudentDashboard() {
                   'rounded-lg px-3 py-1.5 text-xs font-medium transition-colors',
                   active
                     ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900'
-                    : 'bg-white text-zinc-600 hover:bg-stone-100 border border-stone-200 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800',
+                    : 'border border-stone-200 bg-white text-zinc-600 hover:bg-stone-100 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800',
                 )}
               >
                 {tab.label}
@@ -208,9 +235,21 @@ export function StudentDashboard() {
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search assignments..."
               aria-label="Search assignments"
-              className="w-full rounded-lg border border-stone-200 bg-white py-1.5 pr-3 pl-9 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-indigo-500 focus:outline-none sm:w-56 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100"
+              className="w-full rounded-lg border border-stone-200 bg-white py-1.5 pr-3 pl-9 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-indigo-500 focus:outline-none sm:w-52 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100"
             />
           </div>
+
+          <select
+            value={dueDateFilter}
+            onChange={(e) => setDueDateFilter(e.target.value as DueDateFilter)}
+            aria-label="Filter by due date"
+            className="rounded-lg border border-stone-200 bg-white px-3 py-1.5 text-sm text-zinc-700 focus:border-indigo-500 focus:outline-none dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200"
+          >
+            <option value="all">All Due Dates</option>
+            <option value="soon">Due in 48h</option>
+            <option value="week">Due This Week</option>
+            <option value="past">Past Due</option>
+          </select>
 
           <select
             value={sortBy}
@@ -236,13 +275,14 @@ export function StudentDashboard() {
         <EmptyState
           icon={Search}
           title="No matching assignments"
-          description="No assignments match your current search or status filter."
+          description="No assignments match your current search or filters."
           actionLabel={hasActiveFilters ? 'Clear filters' : undefined}
           onAction={
             hasActiveFilters
               ? () => {
                   setSearchQuery('');
                   setStatusFilter('all');
+                  setDueDateFilter('all');
                 }
               : undefined
           }

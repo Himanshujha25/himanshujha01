@@ -2,6 +2,8 @@ import { ClipboardList, Plus, Search } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import type { Assignment, SortOption } from '../../types';
+import { cn } from '../../utils/cn';
+import { getDueUrgency } from '../../utils/date';
 import { Badge } from '../common/Badge';
 import { EmptyState } from '../common/EmptyState';
 import { ProgressBar } from '../common/ProgressBar';
@@ -9,6 +11,15 @@ import { AdminAssignmentCard } from './AdminAssignmentCard';
 import { AssignmentFormModal } from './AssignmentFormModal';
 import { DeleteConfirmModal } from './DeleteConfirmModal';
 import { StudentStatusModal } from './StudentStatusModal';
+
+type AdminFilter = 'all' | 'active' | 'past_due' | 'completed';
+
+const ADMIN_FILTER_TABS: { value: AdminFilter; label: string }[] = [
+  { value: 'all', label: 'All' },
+  { value: 'active', label: 'Active' },
+  { value: 'past_due', label: 'Past Due' },
+  { value: 'completed', label: '100% Complete' },
+];
 
 export function AdminDashboard() {
   const {
@@ -23,13 +34,13 @@ export function AdminDashboard() {
   } = useApp();
 
   const [searchQuery, setSearchQuery] = useState('');
+  const [adminFilter, setAdminFilter] = useState<AdminFilter>('all');
   const [sortBy, setSortBy] = useState<SortOption>('due-asc');
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingAssignment, setEditingAssignment] = useState<Assignment | null>(null);
   const [deletingAssignment, setDeletingAssignment] = useState<Assignment | null>(null);
   const [rosterAssignment, setRosterAssignment] = useState<Assignment | null>(null);
 
-  // Strict Admin isolation: only assignments created by the logged-in professor
   const myAssignments = useMemo(() => {
     if (!activeUser) return [];
     return assignments.filter((a) => a.createdBy === activeUser.id);
@@ -67,6 +78,15 @@ export function AdminDashboard() {
   const filteredAssignments = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
     const filtered = myAssignments.filter((a) => {
+      const submitted = submissionCounts.get(a.id) ?? 0;
+      const total = a.assignedStudentIds.length;
+      const isComplete = total > 0 && submitted >= total;
+      const isPastDue = getDueUrgency(a.dueDate) === 'overdue';
+
+      if (adminFilter === 'completed' && !isComplete) return false;
+      if (adminFilter === 'past_due' && !isPastDue) return false;
+      if (adminFilter === 'active' && (isPastDue || isComplete)) return false;
+
       if (!query) return true;
       return (
         a.title.toLowerCase().includes(query) || a.description.toLowerCase().includes(query)
@@ -90,7 +110,7 @@ export function AdminDashboard() {
       const timeB = new Date(b.dueDate).getTime();
       return sortBy === 'due-desc' ? timeB - timeA : timeA - timeB;
     });
-  }, [myAssignments, searchQuery, sortBy, submissionCounts]);
+  }, [myAssignments, adminFilter, searchQuery, sortBy, submissionCounts]);
 
   if (!activeUser) return null;
 
@@ -99,21 +119,23 @@ export function AdminDashboard() {
     setIsFormOpen(true);
   };
 
+  const hasActiveFilters = searchQuery.trim() !== '' || adminFilter !== 'all';
+
   return (
     <div className="space-y-6">
-      {/* Professor Overview KPIs */}
+      {/* Header + Unified Summary Strip */}
       <section aria-labelledby="admin-overview-heading" className="space-y-4">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <p className="text-xs font-semibold tracking-wide text-indigo-600 uppercase dark:text-indigo-400">
-              Professor Workspace · {activeUser.department}
-            </p>
             <h1
               id="admin-overview-heading"
-              className="mt-1 text-2xl font-bold text-balance text-zinc-900 dark:text-zinc-100"
+              className="text-2xl font-bold tracking-tight text-balance text-zinc-900 dark:text-zinc-100"
             >
               {activeUser.name}
             </h1>
+            <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
+              {activeUser.department} · Manage published coursework and inspect student submissions.
+            </p>
           </div>
 
           <button
@@ -126,8 +148,8 @@ export function AdminDashboard() {
           </button>
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-3">
-          <div className="rounded-xl border border-stone-200 bg-white p-5 shadow-2xs dark:border-zinc-800 dark:bg-zinc-900">
+        <div className="grid divide-y divide-stone-200 overflow-hidden rounded-xl border border-stone-200 bg-white shadow-2xs sm:grid-cols-3 sm:divide-x sm:divide-y-0 dark:divide-zinc-800 dark:border-zinc-800 dark:bg-zinc-900">
+          <div className="p-5">
             <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
               Published Assignments
             </p>
@@ -135,11 +157,11 @@ export function AdminDashboard() {
               {overviewStats.totalAssignments}
             </p>
             <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
-              Only visible to you &amp; assigned students
+              Isolated to your professor account
             </p>
           </div>
 
-          <div className="rounded-xl border border-stone-200 bg-white p-5 shadow-2xs dark:border-zinc-800 dark:bg-zinc-900">
+          <div className="p-5">
             <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
               Submissions Received
             </p>
@@ -151,11 +173,11 @@ export function AdminDashboard() {
               </span>
             </p>
             <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
-              Across all active cohorts
+              Across all assigned students
             </p>
           </div>
 
-          <div className="rounded-xl border border-stone-200 bg-white p-5 shadow-2xs dark:border-zinc-800 dark:bg-zinc-900">
+          <div className="p-5">
             <div className="flex items-center justify-between text-xs">
               <span className="font-medium text-zinc-500 dark:text-zinc-400">
                 Average Completion
@@ -178,11 +200,37 @@ export function AdminDashboard() {
         </div>
       </section>
 
-      {/* Search & Sort Toolbar */}
-      <section aria-label="Search and sort created assignments" className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">
-          Your Assignments ({filteredAssignments.length})
-        </h2>
+      {/* Filter, Search & Sort Toolbar */}
+      <section
+        aria-label="Filter and sort created assignments"
+        className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between"
+      >
+        <div
+          className="flex flex-wrap items-center gap-1.5"
+          role="tablist"
+          aria-label="Created assignments filter"
+        >
+          {ADMIN_FILTER_TABS.map((tab) => {
+            const active = adminFilter === tab.value;
+            return (
+              <button
+                key={tab.value}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setAdminFilter(tab.value)}
+                className={cn(
+                  'rounded-lg px-3 py-1.5 text-xs font-medium transition-colors',
+                  active
+                    ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900'
+                    : 'border border-stone-200 bg-white text-zinc-600 hover:bg-stone-100 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800',
+                )}
+              >
+                {tab.label}
+              </button>
+            );
+          })}
+        </div>
 
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
           <div className="relative">
@@ -227,9 +275,16 @@ export function AdminDashboard() {
         <EmptyState
           icon={Search}
           title="No matching assignments"
-          description="No assignments match your current search query."
-          actionLabel="Clear search"
-          onAction={() => setSearchQuery('')}
+          description="No assignments match your current search or filter."
+          actionLabel={hasActiveFilters ? 'Clear filters' : undefined}
+          onAction={
+            hasActiveFilters
+              ? () => {
+                  setSearchQuery('');
+                  setAdminFilter('all');
+                }
+              : undefined
+          }
         />
       ) : (
         <ul className="grid gap-4 md:grid-cols-2">

@@ -1,4 +1,4 @@
-import { CheckCircle2, Clock, ExternalLink } from 'lucide-react';
+import { CheckCircle2, Clock, Download, ExternalLink } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import type { Assignment, ReviewStatus, SubmissionRecord, User } from '../../types';
 import { cn } from '../../utils/cn';
@@ -53,6 +53,29 @@ export function StudentStatusModal({
     return true;
   });
 
+  const handleExportCsv = () => {
+    const escapeCsv = (val: string) => `"${val.replace(/"/g, '""')}"`;
+    const header = ['Student Name', 'Email', 'Status', 'Submitted At', 'Review Status', 'Drive Link', 'Note'];
+    const dataRows = rows.map(({ student, submission }) => [
+      student.name,
+      student.email,
+      submission ? 'Submitted' : 'Not Submitted',
+      submission ? submission.submittedAt : '',
+      submission?.reviewStatus ?? '',
+      submission?.submissionUrl ?? '',
+      submission?.note ?? '',
+    ]);
+
+    const csv = [header, ...dataRows].map((r) => r.map(escapeCsv).join(',')).join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `${assignment.title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-roster.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+
   return (
     <Modal
       isOpen={Boolean(assignment)}
@@ -79,30 +102,41 @@ export function StudentStatusModal({
           />
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="Filter student roster">
-          {(
-            [
-              { value: 'all', label: `All (${totalCount})` },
-              { value: 'submitted', label: `Submitted (${submittedCount})` },
-              { value: 'pending', label: `Not Submitted (${totalCount - submittedCount})` },
-            ] as const
-          ).map((tab) => (
-            <button
-              key={tab.value}
-              type="button"
-              role="tab"
-              aria-selected={filter === tab.value}
-              onClick={() => setFilter(tab.value)}
-              className={cn(
-                'rounded-lg px-3 py-1.5 text-xs font-medium transition-colors',
-                filter === tab.value
-                  ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900'
-                  : 'border border-stone-200 bg-white text-zinc-600 hover:bg-stone-100 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800',
-              )}
-            >
-              {tab.label}
-            </button>
-          ))}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="Filter student roster">
+            {(
+              [
+                { value: 'all', label: `All (${totalCount})` },
+                { value: 'submitted', label: `Submitted (${submittedCount})` },
+                { value: 'pending', label: `Not Submitted (${totalCount - submittedCount})` },
+              ] as const
+            ).map((tab) => (
+              <button
+                key={tab.value}
+                type="button"
+                role="tab"
+                aria-selected={filter === tab.value}
+                onClick={() => setFilter(tab.value)}
+                className={cn(
+                  'rounded-lg px-3 py-1.5 text-xs font-medium transition-colors',
+                  filter === tab.value
+                    ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900'
+                    : 'border border-stone-200 bg-white text-zinc-600 hover:bg-stone-100 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800',
+                )}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+
+          <button
+            type="button"
+            onClick={handleExportCsv}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-stone-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 transition-colors hover:bg-stone-100 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
+          >
+            <Download className="size-3.5" aria-hidden="true" />
+            Export CSV
+          </button>
         </div>
 
         <ul className="max-h-80 divide-y divide-stone-100 overflow-y-auto rounded-lg border border-stone-200 dark:divide-zinc-800 dark:border-zinc-800">

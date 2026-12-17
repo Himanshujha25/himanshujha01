@@ -29,7 +29,7 @@ export function StudentAssignmentCard({
       className={cn(
         'flex flex-col justify-between rounded-xl border bg-white p-5 shadow-2xs transition-colors dark:bg-zinc-900',
         isOverdue
-          ? 'border-red-300 border-l-4 border-l-red-600 dark:border-red-900/70 dark:border-l-red-500'
+          ? 'border-red-300/90 dark:border-red-900/70'
           : 'border-stone-200 dark:border-zinc-800',
       )}
     >
