@@ -242,6 +242,7 @@ export function StudentDashboard() {
       )}
 
       <SubmitConfirmModal
+        key={pendingSubmitAssignment?.id ?? 'closed'}
         assignment={pendingSubmitAssignment}
         onClose={() => setPendingSubmitAssignment(null)}
         onConfirm={submitAssignment}

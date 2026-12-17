@@ -1,5 +1,5 @@
 import { CheckCircle2, ExternalLink } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import type { Assignment } from '../../types';
 import { formatDueDate } from '../../utils/date';
 import { Modal } from '../common/Modal';
@@ -16,10 +16,6 @@ export function SubmitConfirmModal({
   onConfirm,
 }: SubmitConfirmModalProps) {
   const [hasConfirmedUpload, setHasConfirmedUpload] = useState(false);
-
-  useEffect(() => {
-    setHasConfirmedUpload(false);
-  }, [assignment?.id]);
 
   if (!assignment) return null;
 
